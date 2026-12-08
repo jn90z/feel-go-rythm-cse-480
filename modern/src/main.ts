@@ -206,6 +206,8 @@ function buildSteps(): void {
       renderStep();
       return;
     }
+    // Scene distance is a teaching heuristic. Custom weights can make it
+    // overestimate the remaining cost and invalidate optimality.
     steps = runAStar(graph, startVertex!, goalVertex, (a, b) => graphScene.distanceBetween(a, b));
   } else if (algorithm === "dfs") steps = runDfs(graph, startVertex!);
   else if (algorithm === "dijkstra") steps = runDijkstra(graph, startVertex!);

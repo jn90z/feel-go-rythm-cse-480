@@ -13,6 +13,7 @@ export interface Edge {
   weight: number;
 }
 
+/** An undirected, weighted graph with at most one edge per vertex pair. */
 export class Graph {
   private readonly vertices = new Map<VertexId, Vertex>();
   private readonly edges = new Map<EdgeId, Edge>();
@@ -41,6 +42,7 @@ export class Graph {
     return removedEdges;
   }
 
+  /** An existing edge is returned unchanged. Use updateEdgeWeight to edit it. */
   addEdge(from: VertexId, to: VertexId, weight = 1): Edge {
     if (!this.vertices.has(from) || !this.vertices.has(to)) {
       throw new Error("Both vertices must exist before adding an edge.");

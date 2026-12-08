@@ -1,87 +1,39 @@
-# Packaging roadmap
+# Web and desktop packaging
 
-Feel-go-Rythm uses one TypeScript/Babylon.js frontend for every target.
+## GitHub Pages
 
-## Current targets
+The [Pages workflow](../.github/workflows/pages.yml) runs on pushes to
+`master` and can be dispatched manually for that branch. It uses Node.js 22,
+runs tests, and builds with the Pages base path so assets resolve under the
+repository URL. It publishes `modern/dist` to the [live demo](https://jn90z.github.io/feel-go-rythm-cse-480/).
 
-### Web
+The repository’s Pages source is **GitHub Actions**, and the
+`github-pages` environment must allow deployments from `master`. If a
+release fails, check the build and deploy jobs separately. A branch rejected
+by the environment rules can pass the build and still fail to publish.
 
-Workflow: `.github/workflows/ci-web.yml`
+The separate [web CI workflow](../.github/workflows/ci-web.yml) runs the
+repository security check, dependency audit, tests, and build on the
+branches specified in that workflow. It uploads `feel-go-rythm-web` as a
+build artifact.
 
-The web CI currently:
-1. installs dependencies,
-2. runs automated tests,
-3. builds the Vite production bundle,
-4. uploads `modern/dist` as the `feel-go-rythm-web` artifact.
+## Windows desktop
 
-### Windows
-
-Workflow: `.github/workflows/build-windows.yml`
-
-The Windows workflow uses Tauri to build native Windows bundles and uploads MSI/NSIS output as the `feel-go-rythm-windows` artifact.
-
-### Android
-
-Workflow: `.github/workflows/mobile-scaffold.yml`
-
-On every push to `app-packaging`, the Android job:
-1. configures Node, Rust, Java, Android SDK and NDK,
-2. runs the automated test suite,
-3. initializes the generated Tauri Android project,
-4. builds a debug APK,
-5. uploads APK files as `feel-go-rythm-android-debug`,
-6. uploads the generated Android Studio project separately.
-
-The debug APK does not require Google Play signing and is intended for direct device testing.
-
-Store-ready release builds remain available through:
-```bash
-npm run android:build:apk
-npm run android:build:aab
-```
-
-The AAB is the preferred Google Play package. Production distribution requires signing credentials.
-
-### iOS
-
-The same mobile workflow includes a macOS job that:
-1. configures Node, Rust, Xcode tooling and CocoaPods,
-2. runs tests,
-3. initializes the generated Tauri iOS project,
-4. builds an Apple Silicon iOS Simulator app,
-5. uploads the simulator build and generated Xcode project.
-
-The simulator target is deliberately unsigned and intended to prove the iOS build before Apple signing is configured.
-
-A signed device/App Store build will later use:
-```bash
-npm run ios:build
-```
-
-Signed iOS distribution requires an Apple Developer team, certificate/provisioning configuration, and App Store Connect setup.
-
-## Local packaging commands
-
-From the `modern` directory:
+Install Node.js and the [Tauri prerequisites for Windows](https://v2.tauri.app/start/prerequisites/).
+Then run from `modern/`:
 
 ```bash
 npm install
-npm test
-npm run build
-
+npm run desktop:dev
 npm run desktop:build
-npm run android:init
-npm run android:build:debug-apk
-npm run ios:init
-npm run ios:build:sim
 ```
 
-Android commands require the Android SDK/NDK. iOS commands require macOS and Xcode.
+The [Tauri configuration](src-tauri/tauri.conf.json) starts Vite at
+`http://localhost:5173` for development and bundles the output of
+`npm run build` for production.
 
-## Branch strategy
-
-`master` remains the historical 2014 version.
-
-`modern-rewrite` remains the primary application-development branch.
-
-`app-packaging` is the temporary packaging/CI branch. Once web, Windows, Android and iOS builds are stable, merge the packaging infrastructure back into `modern-rewrite` so all targets continue from one codebase.
+The [Windows workflow](../.github/workflows/build-windows.yml) runs on
+`v*` tag pushes or manual dispatch. It runs tests and collects the MSI
+and NSIS outputs as the `feel-go-rythm-windows` artifact. Download it from
+the successful workflow run. See the [icon asset guide](assets/app-icons/README.md)
+when updating the app artwork.

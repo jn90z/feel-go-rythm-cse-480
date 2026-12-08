@@ -7,6 +7,7 @@ export interface RegisteredLabModule {
   description: string;
   featured?: boolean;
   replacesLegacyId?: string;
+  /** Render into the supplied host and return cleanup for work that outlives it. */
   render: (host: HTMLElement) => void | LabModuleCleanup;
 }
 
@@ -54,6 +55,7 @@ export function runLabModuleCleanup(cleanup: LabModuleCleanup | null): LabModule
   }
 }
 
+/** Run cleanup at most once, even when several navigation handlers request it. */
 export function makeIdempotentLabCleanup(cleanup: LabModuleCleanup): LabModuleCleanup {
   let cleaned = false;
   return () => {

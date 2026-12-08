@@ -1,72 +1,30 @@
 # Feel-go-Rythm 2.0
 
-Modern rewrite of the original 2014 CSE-480 graph algorithm visualizer.
-
-The legacy application remains untouched at the repository root. This folder is the new TypeScript/Babylon.js implementation.
-
-## Current milestone
-
-- Vite + TypeScript project
-- Babylon.js 3D scene
-- Stable UUID-based graph model
-- Interactive vertex/edge selection
-- Drag-to-move vertices with live edge geometry
-- Visible vertex labels in the 3D scene
-- Weighted edges with visible weight labels
-- Editable edge weights
-- Safe vertex/edge deletion
-- BFS playback
-- DFS playback
-- Dijkstra playback
-- Play / pause / previous / next controls
-- Adjustable playback speed
-- Live queue, stack, or open-set display
-- Dijkstra tentative-distance display
-- Vertex states: default, frontier, active, visited
-- Synchronized pseudocode highlighting
-- Responsive editor shell
-
-## Run locally
-
-```bash
-cd modern
-npm install
-npm run dev
-```
-
-For a production build:
-
-```bash
-npm run build
-```
+Big Brain is the TypeScript/Vite learning lab and Babylon.js graph workspace
+published on GitHub Pages. See the [project README](../README.md#run-the-web-app)
+for Node.js requirements and local setup, and the [packaging guide](PACKAGING.md)
+for releases.
 
 ## Architecture
 
-```text
-src/
-├── algorithms/
-│   ├── AlgorithmStep.ts
-│   ├── bfs.ts
-│   ├── dfs.ts
-│   └── dijkstra.ts
-├── graph/
-│   └── Graph.ts
-├── visualization/
-│   └── GraphScene.ts
-├── main.ts
-└── styles.css
-```
+| Path | Responsibility |
+| --- | --- |
+| [`index.html`](index.html) | Catalog and graph shells, module entry points, and browser content security policy |
+| [`src/lab/learningLab.ts`](src/lab/learningLab.ts) | Catalog navigation, original lab renderers, and lazy graph initialization |
+| [`src/lab/moduleRegistry.ts`](src/lab/moduleRegistry.ts) and [`moduleRegistryBridge.ts`](src/lab/moduleRegistryBridge.ts) | Module registration, searchable cards, rendering, and cleanup |
+| [`src/lab/`](src/lab/) | Module renderers, deterministic models, and model tests |
+| [`src/graph/`](src/graph/) and [`src/algorithms/`](src/algorithms/) | Undirected weighted graph and algorithm playback traces |
+| [`src/main.ts`](src/main.ts) and [`src/visualization/GraphScene.ts`](src/visualization/GraphScene.ts) | Graph editor controls and the Babylon.js scene |
+| [`src/mobile.ts`](src/mobile.ts) and [`src/styles.css`](src/styles.css) | Touch controls and responsive layout |
+| [`tests/`](tests/) | Graph and algorithm unit tests |
+| [`src-tauri/`](src-tauri/) | Desktop wrapper and frontend build configuration |
 
-The graph model has no Babylon.js dependencies. Algorithms operate only against graph data and emit playback frames. The renderer consumes those frames to update the 3D scene.
-
-## Recommended next milestone
-
-- Graph save/load and JSON import/export
-- Automated tests for graph operations and algorithms
-- Better edge-creation UX with persistent two-vertex highlighting
-- Directed graph mode and arrowheads
-- Destination selection and shortest-path highlighting for Dijkstra
-- Optional A* pathfinding
+The graph model is independent of Babylon.js. Algorithms produce playback
+frames from graph data. The editor applies those frames to the 3D scene.
+The graph workspace includes BFS, DFS, Dijkstra, A*, Bellman–Ford, Prim, and
+Kruskal. Graph A* uses scene distance as its heuristic. Its shortest-path
+guarantee depends on that heuristic matching the edge-cost model. With
+arbitrary non-negative edge weights, use Dijkstra as a reference.
 
 ## Maintain the learning lab
 

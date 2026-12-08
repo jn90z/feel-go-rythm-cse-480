@@ -4,7 +4,7 @@
 
 Big Brain is an interactive computer-science learning environment built around visual, step-by-step demonstrations. The goal is not only to show the final answer, but to let students watch state change over time, compare strategies on identical inputs, and understand *why* an algorithm or system behaves the way it does.
 
-The modern application lives in [`modern/`](modern/).
+The modern application lives in [`modern/`](modern/). See the [maintainer guide](modern/README.md) for its architecture and the [packaging guide](modern/PACKAGING.md) for publishing and desktop builds.
 
 ## What you can explore
 
@@ -22,7 +22,7 @@ Many newer modules support stepping forward and backward, live metrics, comparis
 
 Requirements:
 
-- Node.js 20+
+- Node.js 22.12 or newer on the Node 22 line, which matches CI. Vite also supports Node 20.19 or later on the Node 20 line.
 - npm
 
 ```bash
@@ -50,7 +50,7 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The GitHub Actions web CI runs the same core security, test and production-build gates on pushes.
+The [web CI workflow](.github/workflows/ci-web.yml) runs all four checks on its configured branches. The [GitHub Pages workflow](.github/workflows/pages.yml) runs tests and the production build on pushes to `master`. It publishes the build to the live demo.
 
 ## Desktop build
 
@@ -62,7 +62,7 @@ npm install
 npm run desktop:dev
 ```
 
-For a packaged desktop build, use `npm run desktop:build` after installing the platform prerequisites required by Tauri.
+Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) before running desktop commands. The [packaging guide](modern/PACKAGING.md#windows-desktop) covers building and finding Windows installers.
 
 ## Project structure
 
@@ -103,3 +103,21 @@ The long-term goal is a practical interactive CS laboratory that works directly 
 The browser application intentionally avoids executing arbitrary user code locally. The Compiler Explorer lab sends source to the public Compiler Explorer service for compilation only and does not request execution. Client-visible Vite configuration must never contain secrets.
 
 The project includes a repository security check and a restrictive Content Security Policy. Production hosting should additionally send equivalent or stronger security headers at the HTTP layer.
+
+
+## Historical graph visualizer
+
+The original CSE-480 visualizer is preserved at the repository root. Serve
+the root over local HTTP to open its [entry point](index.html). For example,
+run `python3 -m http.server 8000` and visit
+`http://localhost:8000/` in a WebGL-capable browser. The entry point loads
+vendored browser libraries from [`js/vendor/`](js/vendor/) and app scripts
+from [`js/app/`](js/app/) in script order.
+
+[`tests/GraphTestHTML.html`](tests/GraphTestHTML.html) is a historical manual
+fixture. Its external scripts use plain HTTP and may be unavailable or
+blocked by the browser. The current automated suite runs from `modern/`
+with `npm test`.
+
+See [Third-party notices](THIRD_PARTY_NOTICES.md) for provenance and licensing
+information recorded in the repository.
