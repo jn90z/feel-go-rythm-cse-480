@@ -5,24 +5,9 @@ export {};
 type ModuleId = "graphs" | "sorting" | "searching" | "structures" | "trees" | "pathfinding" | "recursion" | "memory" | "hashing" | "scheduling" | "networking" | "concurrency";
 type LabModule = { id: ModuleId; icon: string; title: string; description: string; render: (host: HTMLElement) => void };
 
-const launcher = document.createElement("button");
-launcher.className = "lab-launcher";
-launcher.type = "button";
-launcher.textContent = "🧠 Big Brain";
-launcher.setAttribute("aria-label", "Open Big Brain learning modules");
-document.body.append(launcher);
-
-const overlay = document.createElement("section");
-overlay.className = "lab-overlay";
-overlay.hidden = true;
-overlay.innerHTML = `
-  <header class="lab-header">
-    <button class="lab-back" type="button" hidden>← Modules</button>
-    <div class="lab-title"><h2>Big Brain Learning Lab</h2></div>
-    <button class="lab-home" type="button">Back to Graph</button>
-  </header>
-  <div class="lab-body"></div>`;
-document.body.append(overlay);
+const launcher = document.querySelector<HTMLButtonElement>(".lab-launcher")!;
+const overlay = document.querySelector<HTMLElement>(".lab-overlay")!;
+const graphWorkspace = document.querySelector<HTMLElement>("#app")!;
 
 const body = overlay.querySelector<HTMLElement>(".lab-body")!;
 const backButton = overlay.querySelector<HTMLButtonElement>(".lab-back")!;
@@ -31,8 +16,19 @@ const heading = overlay.querySelector<HTMLHeadingElement>("h2")!;
 let cleanup: (() => void) | null = null;
 
 const stopCurrent = () => { cleanup?.(); cleanup = null; };
-const closeLab = () => { stopCurrent(); overlay.hidden = true; launcher.hidden = false; };
+function closeLab(): void {
+  stopCurrent();
+  graphWorkspace.inert = false;
+  overlay.hidden = true;
+  launcher.hidden = false;
+  void import("../main").catch(error => {
+    document.querySelector<HTMLElement>("#runtimeErrorText")!.textContent = String(error);
+    document.querySelector<HTMLElement>("#runtimeError")!.hidden = false;
+  });
+}
+
 function openLab(): void {
+  graphWorkspace.inert = true;
   overlay.hidden = false;
   launcher.hidden = true;
   showHome();
@@ -176,4 +172,5 @@ function openModule(id: ModuleId): void {
   stopCurrent(); if(id==="graphs")return closeLab(); backButton.hidden=false; heading.textContent=module.title; body.replaceChildren(); const host=document.createElement("div"); body.append(host); module.render(host);
 }
 
-openLab();
+showHome();
+graphButton.disabled = false;
