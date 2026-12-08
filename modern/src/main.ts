@@ -15,7 +15,7 @@ window.addEventListener("unhandledrejection", event => {
 });
 document.documentElement.classList.toggle("android", /Android/i.test(navigator.userAgent));
 
-import "./styles.css";
+import { handleMobileEdgeSelection, handleMobileVertexSelection } from "./mobile";
 import type { AlgorithmStep } from "./algorithms/AlgorithmStep";
 import { ASTAR_PSEUDOCODE, runAStar } from "./algorithms/aStar";
 import { BELLMAN_FORD_PSEUDOCODE, runBellmanFord } from "./algorithms/bellmanFord";
@@ -72,6 +72,7 @@ const graphScene = new GraphScene(canvas, {
   onSelect(selection, modifiers) {
     stopPlayback();
     if (!selection) {
+      selectedVertices.length = 0;
       selectedEdge = null;
       status.textContent = "Selection cleared.";
       return;
@@ -82,6 +83,7 @@ const graphScene = new GraphScene(canvas, {
       const edge = graph.getEdge(selection.id);
       if (edge) edgeWeight.value = String(edge.weight);
       status.textContent = "Edge selected.";
+      handleMobileEdgeSelection();
       return;
     }
 
@@ -110,6 +112,7 @@ const graphScene = new GraphScene(canvas, {
     status.textContent = labels.length
       ? `Selected vertices: ${labels.join(", ")}. Shift-click another vertex to connect.`
       : "Vertex selection cleared.";
+    handleMobileVertexSelection(selectedVertices.length);
   },
   onVertexMoved(id) {
     stopPlayback();
@@ -135,7 +138,9 @@ function invalidateAlgorithm(): void {
 
 function connectVertices(from: VertexId, to: VertexId, chain = false, weight?: number): void {
   const before = graph.getEdges().length;
-  const edge = graph.addEdge(from, to, weight ?? (Number(edgeWeight.value) || 1));
+  // A blank field uses the default edge weight. Zero is an explicit weight.
+  const inputWeight = edgeWeight.valueAsNumber;
+  const edge = graph.addEdge(from, to, weight ?? (Number.isFinite(inputWeight) ? inputWeight : 1));
   graphScene.addEdge(edge);
   invalidateAlgorithm();
   const fromLabel = graph.getVertex(from)?.label ?? "?";
@@ -377,7 +382,7 @@ applyEdgeWeight.addEventListener("click", () => {
     return;
   }
   try {
-    const edge = graph.updateEdgeWeight(selectedEdge, Number(edgeWeight.value));
+    const edge = graph.updateEdgeWeight(selectedEdge, edgeWeight.valueAsNumber);
     if (!edge) return;
     graphScene.updateEdgeWeight(edge);
     invalidateAlgorithm();

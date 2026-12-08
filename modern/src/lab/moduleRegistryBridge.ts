@@ -30,8 +30,10 @@ let activeCategory: LabCategory | "All" = "All";
 let activeQuery = "";
 
 function cleanupActiveModule(): void {
-  activeCleanup?.();
+  // Clear the reference before cleanup so navigation cannot run it twice.
+  const cleanup = activeCleanup;
   activeCleanup = null;
+  cleanup?.();
 }
 
 function renderModuleError(host: HTMLElement, module: RegisteredLabModule, error: Error): void {
@@ -94,6 +96,7 @@ function openRegisteredModule(module: RegisteredLabModule, memorySeed?: MemoryJo
     host.dataset.memoryJourneySeed = `${memorySeed.baseAddress}:${memorySeed.index}:${memorySeed.effectiveAddress}`;
   }
   body.append(host);
+  body.scrollTop = 0;
 
   const result = renderRegisteredLabModule(module, host);
   activeCleanup = result.cleanup;
@@ -140,6 +143,7 @@ function ensureHubSummary(grid: HTMLElement): HTMLElement | null {
     summary = document.createElement("p");
     summary.dataset.moduleHubSummary = "true";
     summary.className = "lab-note module-hub-summary";
+    summary.setAttribute("role", "status");
     body.insertBefore(summary, grid);
   }
   return summary;
@@ -203,6 +207,7 @@ function ensureHubControls(grid: HTMLElement): void {
   search.type = "search";
   search.placeholder = "Try sorting, deadlock, packets, compiler…";
   search.autocomplete = "off";
+  search.value = activeQuery;
   search.addEventListener("input", () => {
     activeQuery = search.value;
     updateHubFilters(grid);
@@ -252,6 +257,8 @@ function renderRegisteredCards(): void {
 }
 
 if (overlay && body) {
+  // Legacy modules replace the catalog DOM when navigating. Reattach the
+  // registered cards and release a module when its host is removed.
   const bodyObserver = new MutationObserver(() => {
     if (!body.querySelector("[data-registered-lab-host]")) cleanupActiveModule();
     renderRegisteredCards();

@@ -110,10 +110,12 @@ registerLabModule({
     let paint: Terrain = "road";
     let result: WeightedSearchResult | null = null;
     let stepIndex = -1;
-    let dragging = false;
+    let paintingPointer: number | null = null;
     let playTimer: number | null = null;
 
-    const stopDragging = (): void => { dragging = false; };
+    function stopDragging(event: PointerEvent): void {
+      if (event.pointerId === paintingPointer) paintingPointer = null;
+    }
     const stopPlayback = (): void => {
       if (playTimer !== null) window.clearInterval(playTimer);
       playTimer = null;
@@ -376,17 +378,34 @@ registerLabModule({
     }
 
     terrainButtons.forEach(button => button.addEventListener("click", () => setPaint(button.dataset.terrain as Terrain)));
+    function cellAt(target: Element | null): HTMLButtonElement | undefined {
+      const cell = target?.closest<HTMLButtonElement>("[data-cell]");
+      return cell && gridElement.contains(cell) ? cell : undefined;
+    }
+
     gridElement.addEventListener("pointerdown", event => {
-      dragging = true;
-      const target = (event.target as HTMLElement).closest<HTMLElement>("[data-cell]");
-      if (target) paintCell(Number(target.dataset.cell));
+      const cell = cellAt(event.target as Element);
+      if (!cell || event.button !== 0 || paintingPointer !== null) return;
+      paintingPointer = event.pointerId;
+      // Cells are replaced when painted. Capture on the persistent board and
+      // hit-test the finger position instead of relying on pointerover.
+      gridElement.setPointerCapture(event.pointerId);
+      paintCell(Number(cell.dataset.cell));
     });
-    gridElement.addEventListener("pointerover", event => {
-      if (!dragging) return;
-      const target = (event.target as HTMLElement).closest<HTMLElement>("[data-cell]");
-      if (target) paintCell(Number(target.dataset.cell));
+    gridElement.addEventListener("pointermove", event => {
+      if (event.pointerId !== paintingPointer) return;
+      const cell = cellAt(document.elementFromPoint(event.clientX, event.clientY));
+      if (cell) paintCell(Number(cell.dataset.cell));
     });
-    window.addEventListener("pointerup", stopDragging);
+    gridElement.addEventListener("lostpointercapture", stopDragging);
+    gridElement.addEventListener("click", event => {
+      if (event.detail !== 0) return;
+      const cell = cellAt(event.target as Element);
+      if (!cell) return;
+      const index = Number(cell.dataset.cell);
+      paintCell(index);
+      gridElement.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)?.focus();
+    });
 
     host.querySelector("[data-wp-run]")!.addEventListener("click", runToEnd);
     host.querySelector("[data-wp-prev]")!.addEventListener("click", () => moveTo(stepIndex - 1));
@@ -417,8 +436,10 @@ registerLabModule({
 
     return () => {
       stopPlayback();
-      stopDragging();
-      window.removeEventListener("pointerup", stopDragging);
+      if (paintingPointer !== null && gridElement.hasPointerCapture(paintingPointer)) {
+        gridElement.releasePointerCapture(paintingPointer);
+      }
+      paintingPointer = null;
     };
   }
 });

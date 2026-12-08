@@ -179,7 +179,16 @@
 }
 
 @media (max-width: 520px) {
-  .weighted-path-grid { grid-template-columns: repeat(14, minmax(16px, 1fr)); }
   .weighted-path-candidates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .weighted-path-controls > * { flex-basis: 46%; }
+}
+
+@media (max-width: 520px) {
+  .weighted-path-grid {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+
+  .weighted-path-cell {
+    min-height: 0;
+  }
 }

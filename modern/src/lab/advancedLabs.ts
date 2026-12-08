@@ -1,6 +1,6 @@
 import "./advancedLabs.css";
 
-export {};
+import { registerLabModule } from "./moduleRegistry";
 
 type CurveId = "constant" | "log" | "linear" | "nlogn" | "quadratic" | "exponential";
 
@@ -42,7 +42,7 @@ function formatWork(value: number): string {
   return value < 10 ? value.toFixed(1).replace(".0", "") : Math.round(value).toLocaleString();
 }
 
-function renderComplexity(host: HTMLElement): void {
+function renderComplexity(host: HTMLElement): () => void {
   host.innerHTML = `
     <div class="lab-module complexity-module">
       <div class="lab-controls">
@@ -153,42 +153,14 @@ function renderComplexity(host: HTMLElement): void {
 
   draw();
 
-  const overlay = document.querySelector<HTMLElement>(".lab-overlay");
-  const cleanupObserver = new MutationObserver(() => {
-    if (!overlay || overlay.hidden || !host.isConnected) stopRace();
-  });
-  if (overlay) cleanupObserver.observe(overlay, { attributes: true, attributeFilter: ["hidden"] });
+  return stopRace;
 }
 
-function installComplexityCard(): void {
-  const overlay = document.querySelector<HTMLElement>(".lab-overlay");
-  const body = overlay?.querySelector<HTMLElement>(".lab-body");
-  const heading = overlay?.querySelector<HTMLHeadingElement>("h2");
-  const back = overlay?.querySelector<HTMLButtonElement>(".lab-back");
-  if (!overlay || !body || !heading || !back) return;
-
-  const addCard = () => {
-    const grid = body.querySelector<HTMLElement>(".lab-home-grid");
-    if (!grid || grid.querySelector("[data-advanced-module='complexity']")) return;
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "lab-card lab-card-featured";
-    card.dataset.advancedModule = "complexity";
-    card.innerHTML = `<span class="lab-icon">O(n)</span><h3>Complexity & Big-O</h3><p>Experiment with input size and see O(1), O(log n), O(n), O(n log n), O(n²), and O(2ⁿ) pull apart.</p>`;
-    card.addEventListener("click", () => {
-      back.hidden = false;
-      heading.textContent = "Complexity & Big-O";
-      body.replaceChildren();
-      const host = document.createElement("div");
-      body.append(host);
-      renderComplexity(host);
-    });
-    grid.append(card);
-  };
-
-  const observer = new MutationObserver(addCard);
-  observer.observe(body, { childList: true, subtree: true });
-  addCard();
-}
-
-installComplexityCard();
+registerLabModule({
+  id: "complexity",
+  icon: "O(n)",
+  title: "Complexity & Big-O",
+  description: "Compare how constant, logarithmic, linear, and exponential work grows with input size.",
+  featured: true,
+  render: renderComplexity
+});

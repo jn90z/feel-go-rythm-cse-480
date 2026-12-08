@@ -67,3 +67,24 @@ The graph model has no Babylon.js dependencies. Algorithms operate only against 
 - Directed graph mode and arrowheads
 - Destination selection and shortest-path highlighting for Dijkstra
 - Optional A* pathfinding
+
+## Maintain the learning lab
+
+Register new modules through `src/lab/moduleRegistry.ts` so they participate in
+catalog search, topic filtering, navigation, and error handling. A renderer
+that starts playback or attaches a listener outside its host should return a
+cleanup function. The catalog invokes it when the user leaves the module.
+Document the lifecycle and algorithm assumptions that a reader cannot infer
+from the code.
+
+The catalog is the initial view. The graph workspace initializes when a user
+opens Graphs or selects Back to Graph. Keep the shared styles available to
+both views. Preserve the logical shape of interactive grids at narrow widths,
+and put intrinsically wide content, such as a metrics table, in its own
+scroll container.
+
+Before publishing, run `npm run security:check`, `npm test`, and
+`npm run build`. At a narrow viewport, check the catalog, open the changed
+modules, and return to the catalog. Check that playback stops when leaving a
+lab and that the page does not scroll sideways. The Pages workflow deploys
+the production build from `master`.

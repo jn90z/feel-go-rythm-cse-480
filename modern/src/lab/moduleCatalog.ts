@@ -27,6 +27,7 @@ export interface LabCatalogItem {
 const EXPLICIT_CATEGORY: Record<string, LabCategory> = {
   graphs: "Algorithms",
   sorting: "Algorithms",
+  complexity: "Algorithms",
   searching: "Algorithms",
   pathfinding: "Algorithms",
   "weighted-pathfinding": "Algorithms",

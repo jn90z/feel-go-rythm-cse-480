@@ -1,4 +1,6 @@
+import "../styles.css";
 import "./learningLab.css";
+import { createWeightedGrid, neighbors, runWeightedSearch } from "./weightedPathfindingModel";
 
 export {};
 
@@ -16,15 +18,36 @@ const heading = overlay.querySelector<HTMLHeadingElement>("h2")!;
 let cleanup: (() => void) | null = null;
 
 const stopCurrent = () => { cleanup?.(); cleanup = null; };
-function closeLab(): void {
-  stopCurrent();
-  graphWorkspace.inert = false;
-  overlay.hidden = true;
-  launcher.hidden = false;
-  void import("../main").catch(error => {
-    document.querySelector<HTMLElement>("#runtimeErrorText")!.textContent = String(error);
-    document.querySelector<HTMLElement>("#runtimeError")!.hidden = false;
-  });
+async function closeLab(): Promise<void> {
+  if (graphButton.disabled) return;
+  graphButton.disabled = true;
+  graphButton.textContent = "Loading graph…";
+  overlay.setAttribute("aria-busy", "true");
+  body.inert = true;
+  backButton.disabled = true;
+  try {
+    // The workspace is laid out behind the lab so WebGL can size its canvas,
+    // but its controls become interactive only after initialization.
+    await import("../main");
+    stopCurrent();
+    graphWorkspace.inert = false;
+    overlay.hidden = true;
+    launcher.hidden = false;
+    launcher.focus();
+  } catch (error) {
+    const alert = document.createElement("p");
+    alert.className = "lab-panel";
+    alert.setAttribute("role", "alert");
+    alert.textContent = "The graph could not start. The learning modules are still available.";
+    body.prepend(alert);
+    console.error("Failed to initialize the graph workspace:", error);
+  } finally {
+    graphButton.disabled = false;
+    graphButton.textContent = "Back to Graph";
+    overlay.removeAttribute("aria-busy");
+    body.inert = false;
+    backButton.disabled = false;
+  }
 }
 
 function openLab(): void {
@@ -111,11 +134,114 @@ function renderTrees(host: HTMLElement): void {
 }
 
 function renderPathfinding(host: HTMLElement): void {
-  const rows=12, cols=16, total=rows*cols, start=0, goal=total-1; let walls=new Set<number>(); let timer:number|null=null; cleanup=()=>timer!==null&&window.clearInterval(timer);
+  const board = createWeightedGrid(12, 16);
+  const { cols, start, goal } = board;
+  let timer: number | null = null;
+  function stopAnimation(): void {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  }
+  cleanup = stopAnimation;
   host.innerHTML=`<div class="lab-module">${controlBar(`<label>Algorithm<select id="pathAlg"><option value="bfs">BFS</option><option value="dfs">DFS</option><option value="dijkstra">Dijkstra</option><option value="astar">A*</option></select></label><button id="pathRun">Run</button><button id="pathMaze">Random Walls</button><button id="pathClear">Clear</button>`)}<div class="lab-meta"><span id="pathInfo">Tap cells to toggle walls.</span></div><div class="lab-visual"><div class="lab-grid" id="pathGrid"></div></div>${panel(`<strong>Why compare?</strong><p class="lab-note">BFS explores by distance, DFS dives down one route, Dijkstra handles path cost, and A* adds a heuristic that aims the search toward the goal.</p>`)}</div>`;
-  const grid=host.querySelector<HTMLElement>("#pathGrid")!; const draw=(visited=new Set<number>(),path=new Set<number>())=>{grid.innerHTML=Array.from({length:total},(_,i)=>`<button type="button" data-cell="${i}" aria-label="grid cell ${i}" class="${i===start?"start":i===goal?"goal":walls.has(i)?"wall":path.has(i)?"path":visited.has(i)?"visited":""}"></button>`).join("");grid.querySelectorAll<HTMLButtonElement>("[data-cell]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.cell);if(i===start||i===goal)return;walls.has(i)?walls.delete(i):walls.add(i);draw();}));};draw();
-  const solve=(kind:string)=>{const frontier=[start], came=new Map<number,number>(), seen=new Set<number>([start]), order:number[]=[]; const h=(i:number)=>Math.abs(Math.floor(i/cols)-Math.floor(goal/cols))+Math.abs(i%cols-goal%cols); while(frontier.length){if(kind==="astar"||kind==="dijkstra")frontier.sort((a,b)=>(kind==="astar"?h(a):0)-(kind==="astar"?h(b):0));const cur=kind==="dfs"?frontier.pop()!:frontier.shift()!;order.push(cur);if(cur===goal)break;const r=Math.floor(cur/cols),c=cur%cols;for(const [rr,cc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]){const n=rr*cols+cc;if(rr<0||rr>=rows||cc<0||cc>=cols||walls.has(n)||seen.has(n))continue;seen.add(n);came.set(n,cur);frontier.push(n);}}const path:number[]=[];if(seen.has(goal)){let cur=goal;while(cur!==start){path.push(cur);cur=came.get(cur)!;}path.push(start);path.reverse();}return{order,path};};
-  host.querySelector("#pathRun")!.addEventListener("click",()=>{if(timer!==null)window.clearInterval(timer);const result=solve(host.querySelector<HTMLSelectElement>("#pathAlg")!.value), visited=new Set<number>();let i=0;timer=window.setInterval(()=>{if(i<result.order.length){visited.add(result.order[i++]);draw(visited);}else{window.clearInterval(timer!);timer=null;draw(visited,new Set(result.path));host.querySelector<HTMLElement>("#pathInfo")!.textContent=result.path.length?`Visited ${visited.size} cells · path length ${result.path.length-1}`:`No path found after visiting ${visited.size} cells.`;}},28);});host.querySelector("#pathMaze")!.addEventListener("click",()=>{walls=new Set(Array.from({length:total},(_,i)=>i).filter(i=>i!==start&&i!==goal&&Math.random()<.22));draw();});host.querySelector("#pathClear")!.addEventListener("click",()=>{walls.clear();draw();});
+  const grid = host.querySelector<HTMLElement>("#pathGrid")!;
+  const info = host.querySelector<HTMLElement>("#pathInfo")!;
+  const algorithm = host.querySelector<HTMLSelectElement>("#pathAlg")!;
+  // Preserve the board topology when the viewport changes.
+  grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+  const cells = board.terrain.map((_, index) => {
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.dataset.cell = String(index);
+    cell.setAttribute("aria-label", `Grid cell ${index + 1}`);
+    cell.disabled = index === start || index === goal;
+    return cell;
+  });
+  grid.append(...cells);
+
+  function draw(visited = new Set<number>(), path = new Set<number>()): void {
+    cells.forEach((cell, index) => {
+      const wall = board.terrain[index] === "wall";
+      cell.className = index === start ? "start" : index === goal ? "goal"
+        : wall ? "wall" : path.has(index) ? "path" : visited.has(index) ? "visited" : "";
+      cell.setAttribute("aria-pressed", String(wall));
+    });
+  }
+
+  function resetPlayback(): void {
+    stopAnimation();
+    info.textContent = "Tap cells to toggle walls.";
+    draw();
+  }
+
+  function solve(kind: string): { order: number[]; path: number[] } {
+    if (kind === "astar" || kind === "dijkstra") {
+      const result = runWeightedSearch(board, kind);
+      return { order: [...new Set(result.steps.map(step => step.current))], path: result.path };
+    }
+
+    const frontier = [start];
+    const seen = new Set(frontier);
+    const previous = new Map<number, number>();
+    const order: number[] = [];
+    while (frontier.length) {
+      const current = kind === "dfs" ? frontier.pop()! : frontier.shift()!;
+      order.push(current);
+      if (current === goal) break;
+      for (const next of neighbors(board, current)) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        previous.set(next, current);
+        frontier.push(next);
+      }
+    }
+    const path: number[] = [];
+    if (seen.has(goal)) {
+      for (let current = goal; current !== start; current = previous.get(current)!) path.push(current);
+      path.push(start);
+      path.reverse();
+    }
+    return { order, path };
+  }
+
+  grid.addEventListener("click", event => {
+    const cell = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-cell]");
+    if (!cell || cell.disabled) return;
+    const index = Number(cell.dataset.cell);
+    board.terrain[index] = board.terrain[index] === "wall" ? "road" : "wall";
+    resetPlayback();
+  });
+
+  host.querySelector("#pathRun")!.addEventListener("click", () => {
+    stopAnimation();
+    const { order, path } = solve(algorithm.value);
+    info.textContent = "Searching…";
+    const visited = new Set<number>();
+    let index = 0;
+    timer = window.setInterval(() => {
+      if (index < order.length) {
+        visited.add(order[index++]);
+        draw(visited);
+        return;
+      }
+      stopAnimation();
+      draw(visited, new Set(path));
+      info.textContent = path.length
+        ? `Visited ${visited.size} cells · path length ${path.length - 1}`
+        : `No path found after visiting ${visited.size} cells.`;
+    }, 28);
+  });
+  host.querySelector("#pathMaze")!.addEventListener("click", () => {
+    board.terrain = board.terrain.map((_, index) =>
+      index !== start && index !== goal && Math.random() < .22 ? "wall" : "road"
+    );
+    resetPlayback();
+  });
+  host.querySelector("#pathClear")!.addEventListener("click", () => {
+    board.terrain.fill("road");
+    resetPlayback();
+  });
+  draw();
 }
 
 function renderRecursion(host: HTMLElement): void {
@@ -162,6 +288,7 @@ const modules: LabModule[] = [
 ];
 
 function showHome(): void {
+  body.scrollTop = 0;
   stopCurrent(); backButton.hidden = true; heading.textContent = "Big Brain Learning Lab";
   body.innerHTML = `<div class="lab-home-grid">${modules.map(m=>`<button type="button" class="lab-card" data-module="${m.id}"><span class="lab-icon">${m.icon}</span><h3>${m.title}</h3><p>${m.description}</p></button>`).join("")}</div>`;
   body.querySelectorAll<HTMLButtonElement>("[data-module]").forEach(card => card.addEventListener("click", () => openModule(card.dataset.module as ModuleId)));
@@ -169,7 +296,17 @@ function showHome(): void {
 
 function openModule(id: ModuleId): void {
   const module = modules.find(m=>m.id===id); if(!module)return;
-  stopCurrent(); if(id==="graphs")return closeLab(); backButton.hidden=false; heading.textContent=module.title; body.replaceChildren(); const host=document.createElement("div"); body.append(host); module.render(host);
+  body.scrollTop = 0;
+  stopCurrent();
+  if (id === "graphs") {
+    void closeLab();
+    return;
+  }
+  backButton.hidden = false;
+  heading.textContent = module.title;
+  const host = document.createElement("div");
+  body.replaceChildren(host);
+  module.render(host);
 }
 
 showHome();

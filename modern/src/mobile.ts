@@ -1,5 +1,3 @@
-export {};
-
 const isMobileLayout = (): boolean => window.matchMedia("(max-width: 820px)").matches;
 
 const algorithmPanel = document.querySelector<HTMLElement>("#algorithmPanel");
@@ -7,7 +5,6 @@ const sheetToggle = document.querySelector<HTMLButtonElement>("#mobileSheetToggl
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreenGraph");
 const exitFullscreenButton = document.querySelector<HTMLButtonElement>("#exitFullscreenGraph");
 const connectModeButton = document.querySelector<HTMLButtonElement>("#connectMode");
-const canvas = document.querySelector<HTMLCanvasElement>("#renderCanvas");
 const addEdgeButton = document.querySelector<HTMLButtonElement>("#addEdge");
 const edgeEditor = document.querySelector<HTMLElement>(".edge-editor");
 const toolbar = document.querySelector<HTMLElement>(".toolbar");
@@ -50,17 +47,6 @@ function setConnectMode(enabled: boolean): void {
   if (enabled) showHint("Connect Mode: tap the first vertex, then tap the second.", 3500);
 }
 
-function selectionCountFromStatus(): number {
-  const text = status?.textContent ?? "";
-  const match = text.match(/^Selected vertices:\s*(.+?)\.\s*(?:Shift-click|$)/i);
-  if (!match) return 0;
-  return match[1]
-    .split(",")
-    .map((part: string) => part.trim())
-    .filter(Boolean)
-    .length;
-}
-
 function moveEdgeEditorForMobile(): void {
   if (!edgeEditor || !algorithmPanel || !toolbar) return;
 
@@ -91,36 +77,29 @@ connectModeButton?.addEventListener("click", () => {
   setConnectMode(!connectMode);
 });
 
-canvas?.addEventListener("pointerup", () => {
+// Selection is reported by the graph editor after it updates its model.
+export function handleMobileVertexSelection(count: number): void {
   if (!connectMode || !isMobileLayout()) return;
+  if (count === 2) {
+    setConnectMode(false);
+    addEdgeButton?.click();
+    if (status?.textContent) showHint(status.textContent);
+  } else if (count === 1) {
+    showHint("First vertex selected. Tap the second vertex.", 2400);
+  }
+}
 
-  window.setTimeout(() => {
-    const count = selectionCountFromStatus();
-    if (count >= 2) {
-      addEdgeButton?.click();
-      setConnectMode(false);
-      showHint("Vertices connected.", 1800);
-    } else if (count === 1) {
-      showHint("First vertex selected. Tap the second vertex.", 2400);
-    }
-  }, 0);
-}, { passive: true });
-
-if (status) {
-  new MutationObserver(() => {
-    if (!isMobileLayout()) return;
-    const text = status.textContent ?? "";
-    if (/Edge selected/i.test(text)) {
-      setSheetExpanded(true);
-      showHint("Edge selected. Edit its weight in the controls below.", 2500);
-    }
-  }).observe(status, { childList: true, characterData: true, subtree: true });
+export function handleMobileEdgeSelection(): void {
+  if (!isMobileLayout()) return;
+  setConnectMode(false);
+  setSheetExpanded(true);
+  showHint("Edge selected. Edit its weight in the controls below.", 2500);
 }
 
 const mobileMedia = window.matchMedia("(max-width: 820px)");
 mobileMedia.addEventListener("change", () => {
   if (!isMobileLayout()) {
-    document.body.classList.remove("mobile-graph-fullscreen");
+    setFullscreen(false);
     setConnectMode(false);
   } else {
     setSheetExpanded(false);

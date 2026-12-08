@@ -101,7 +101,7 @@ registerLabModule({
           </section>
           <section class="cpu-scheduling-panel">
             <strong>Per-process metrics</strong>
-            <div data-cpu-table></div>
+            <div data-cpu-table role="region" aria-label="Per-process metrics table" tabindex="0"></div>
           </section>
         </div>
         <section class="cpu-scheduling-panel">
