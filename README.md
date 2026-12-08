@@ -1,5 +1,7 @@
 # Big Brain Interactive Computer Science Lab
 
+[Open the live Big Brain demo](https://jn90z.github.io/feel-go-rythm-cse-480/)
+
 Big Brain is an interactive computer-science learning environment built around visual, step-by-step demonstrations. The goal is not only to show the final answer, but to let students watch state change over time, compare strategies on identical inputs, and understand *why* an algorithm or system behaves the way it does.
 
 The modern application lives in [`modern/`](modern/).
