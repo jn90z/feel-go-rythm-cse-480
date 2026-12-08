@@ -32,7 +32,13 @@ let cleanup: (() => void) | null = null;
 
 const stopCurrent = () => { cleanup?.(); cleanup = null; };
 const closeLab = () => { stopCurrent(); overlay.hidden = true; launcher.hidden = false; };
-launcher.addEventListener("click", () => { overlay.hidden = false; launcher.hidden = true; showHome(); });
+function openLab(): void {
+  overlay.hidden = false;
+  launcher.hidden = true;
+  showHome();
+}
+
+launcher.addEventListener("click", openLab);
 graphButton.addEventListener("click", closeLab);
 backButton.addEventListener("click", showHome);
 
@@ -169,3 +175,5 @@ function openModule(id: ModuleId): void {
   const module = modules.find(m=>m.id===id); if(!module)return;
   stopCurrent(); if(id==="graphs")return closeLab(); backButton.hidden=false; heading.textContent=module.title; body.replaceChildren(); const host=document.createElement("div"); body.append(host); module.render(host);
 }
+
+openLab();
